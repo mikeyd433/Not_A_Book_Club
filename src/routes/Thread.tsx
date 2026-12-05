@@ -13,12 +13,14 @@ import { celebrate } from '@/lib/celebrate'
 import { confirmAdvance } from '@/lib/books/confirmAdvance'
 import { useComments, useLockedCommentCount, usePostComment } from '@/lib/comments/queries'
 import { buildForest, type Comment, type TreeNode } from '@/lib/discussion/forest'
+import { useAuth } from '@/lib/auth/AuthProvider'
 import ChapterSection, { LockedChapterBar } from '@/components/discussion/ChapterSection'
 import ChapterWheelPicker from '@/components/ChapterWheelPicker'
 import CoverThumb from '@/components/CoverThumb'
 import QueryError from '@/components/QueryError'
 import type { MyGroup } from '@/lib/group/useMyGroup'
 import { CONDENSED_BAR_SHOW_AFTER, useScrolledPast } from '@/lib/useScrolledPast'
+import type { ExportableComment } from '@/lib/export/chapterThoughts'
 
 // Flush with the very top of the viewport (just clearing the
 // notch/status-bar inset) rather than leaving room for Layout's global
@@ -33,6 +35,7 @@ const CHAPTER_ORDER_KEY = 'nabc-chapter-order'
 
 export default function Thread({ group }: { group: MyGroup }) {
   const { bookId } = useParams<{ bookId: string }>()
+  const { user } = useAuth()
   const { data: book } = useBook(bookId!)
   const { data: chapters } = useChapters(bookId!)
   const { data: myEntry } = useMyShelfEntry(bookId!)
@@ -147,6 +150,44 @@ export default function Thread({ group }: { group: MyGroup }) {
     }
     return map
   }, [allRoots])
+
+  // For the "share my thoughts" export -- every comment the viewer
+  // personally wrote, grouped by its own chapter_id. Built straight off the
+  // flat comments list rather than the tree: a reply can be tagged to a
+  // later chapter than the root it nests under (see CommentNode's
+  // replyChapters), so it only shows up as a *child* of whichever root's
+  // subtree it landed in -- which might belong to a different chapter's
+  // section entirely. Grouping by the comment's own chapter_id here finds
+  // everything the viewer wrote tagged to a given chapter regardless of
+  // where it's nested for display.
+  const commentById = useMemo(() => {
+    const map = new Map<string, Comment>()
+    for (const c of (comments ?? []) as Comment[]) map.set(c.id, c)
+    return map
+  }, [comments])
+  const myCommentsByChapter = useMemo(() => {
+    const map = new Map<string, ExportableComment[]>()
+    if (!user) return map
+    for (const c of (comments ?? []) as Comment[]) {
+      if (c.user_id !== user.id) continue
+      const parent = c.parent_id ? commentById.get(c.parent_id) : null
+      const list = map.get(c.chapter_id) ?? []
+      list.push({
+        id: c.id,
+        body: c.body,
+        created_at: c.created_at,
+        is_prediction: c.is_prediction,
+        spoiler_blocks: c.spoiler_blocks,
+        comment_attachments: c.comment_attachments,
+        replyToName: parent ? (parent.profiles?.display_name ?? 'someone') : null,
+      })
+      map.set(c.chapter_id, list)
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => a.created_at.localeCompare(b.created_at))
+    }
+    return map
+  }, [comments, user, commentById])
 
   // Every chapter gets stacked here, not just taggable ones -- chapters
   // past the reader's current position render as a locked bar (below)
@@ -361,6 +402,8 @@ export default function Thread({ group }: { group: MyGroup }) {
               taggableChapters={taggableChapters}
               isAdmin={isAdmin}
               bookId={bookId!}
+              bookTitle={book?.title ?? ''}
+              myComments={myCommentsByChapter.get(chapter.id) ?? []}
               onPost={async (input) => {
                 await postComment.mutateAsync({
                   ...input,

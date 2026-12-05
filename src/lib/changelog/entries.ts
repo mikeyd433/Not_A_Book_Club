@@ -11,6 +11,12 @@ export type ChangelogEntry = {
 // localStorage (see seen.ts), so a fresh entry is what makes it light up.
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: 'share-chapter-thoughts',
+    date: '2026-12-05',
+    title: 'Share your thoughts on a chapter as an image',
+    body: "Each chapter now has a 📤 button that turns everything you personally wrote there into a single shareable image -- handy for sending your thoughts to a friend who isn't in the group, instead of stitching together screenshots. It opens your device's share sheet (or downloads the image if sharing isn't available).",
+  },
+  {
     id: 'home-missed-comments-exclude-own',
     date: '2026-10-17',
     title: "Home stopped counting your own comments as ones you've missed",
