@@ -11,6 +11,12 @@ export type ChangelogEntry = {
 // localStorage (see seen.ts), so a fresh entry is what makes it light up.
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: 'jump-to-current-chapter',
+    date: '2026-12-13',
+    title: 'Jump straight to your current chapter',
+    body: 'Discussion now has a 📍 button (next to the chapter picker, and in the condensed bar once you scroll) that scrolls you straight to your current chapter -- no more scrolling past every earlier chapter\'s comments on a long book just to reach the one you\'re actually on.',
+  },
+  {
     id: 'share-chapter-thoughts',
     date: '2026-12-05',
     title: 'Share your thoughts on a chapter as an image',

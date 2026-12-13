@@ -74,7 +74,7 @@ export default function ChapterSection({
   }
 
   return (
-    <div className="space-y-2">
+    <div id={`chapter-${chapter.id}`} className="space-y-2">
       <div className="space-y-2" data-tour="chapter-top">
         <div className="-mx-4 flex items-center justify-between gap-2 bg-surface-alt px-4 py-2">
           <span className="w-9 flex-shrink-0" aria-hidden="true" />

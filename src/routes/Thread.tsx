@@ -103,6 +103,19 @@ export default function Thread({ group }: { group: MyGroup }) {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [showChapterPicker])
 
+  // So catching up on a long book doesn't mean scrolling past every
+  // earlier chapter's discussion just to reach the one you're actually
+  // on -- ChapterSection gives each chapter section a matching DOM id to
+  // land on. 'center' rather than 'start': the fixed condensed bar (once
+  // scrolled past the header) would otherwise overlap a chapter landed
+  // flush at the very top of the viewport.
+  function jumpToCurrentChapter() {
+    if (!myEntry?.current_chapter_id) return
+    document
+      .getElementById(`chapter-${myEntry.current_chapter_id}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+
   function toggleChapterOrder() {
     setChapterOrder((prev) => {
       const next: ChapterOrder = prev === 'asc' ? 'desc' : 'asc'
@@ -327,13 +340,24 @@ export default function Thread({ group }: { group: MyGroup }) {
                   separate full-width row left empty beside it either). */}
               <div className="min-w-0 flex-1">
                 <p className="break-words text-base font-bold">{book?.title}</p>
-                <button
-                  onClick={() => setShowChapterPicker((s) => !s)}
-                  className="mt-1 flex max-w-full items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs font-semibold text-accent"
-                >
-                  <span className="min-w-0 truncate">{currentChapter?.label ?? 'Set chapter'}</span>
-                  <span className="flex-shrink-0">▾</span>
-                </button>
+                <div className="mt-1 flex items-center gap-1.5">
+                  <button
+                    onClick={() => setShowChapterPicker((s) => !s)}
+                    className="flex max-w-full items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs font-semibold text-accent"
+                  >
+                    <span className="min-w-0 truncate">{currentChapter?.label ?? 'Set chapter'}</span>
+                    <span className="flex-shrink-0">▾</span>
+                  </button>
+                  {chapters.length > 1 && currentChapter && (
+                    <button
+                      onClick={jumpToCurrentChapter}
+                      title="Jump to your current chapter"
+                      className="flex-shrink-0 rounded-full border border-border px-2 py-1 text-xs"
+                    >
+                      📍
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -371,14 +395,25 @@ export default function Thread({ group }: { group: MyGroup }) {
                 </span>
               </button>
             )}
-            {chapters.length > 1 && (
-              <button
-                onClick={toggleChapterOrder}
-                className="min-h-9 flex-shrink-0 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-muted active:bg-surface-alt"
-              >
-                {chapterOrder === 'asc' ? '↓ Oldest first' : '↑ Newest first'}
-              </button>
-            )}
+            <div className="flex flex-shrink-0 items-center gap-2">
+              {chapters.length > 1 && currentChapter && (
+                <button
+                  onClick={jumpToCurrentChapter}
+                  title="Jump to your current chapter"
+                  className="min-h-9 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-muted active:bg-surface-alt"
+                >
+                  📍 Jump to current
+                </button>
+              )}
+              {chapters.length > 1 && (
+                <button
+                  onClick={toggleChapterOrder}
+                  className="min-h-9 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-muted active:bg-surface-alt"
+                >
+                  {chapterOrder === 'asc' ? '↓ Oldest first' : '↑ Newest first'}
+                </button>
+              )}
+            </div>
           </div>
         )}
         {!showCondensedBar && showChapterPicker && (
